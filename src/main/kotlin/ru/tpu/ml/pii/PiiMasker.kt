@@ -65,12 +65,10 @@ object PiiMasker {
         return sb.toString()
     }
 
-    /** Маскирует сообщения user, tool и аргументы tool_calls в истории запроса */
+    /** Маскирует содержимое всех сообщений и аргументы tool_calls в истории запроса */
     fun maskRequest(request: ChatRequest, session: MaskSession): ChatRequest {
         val maskedMessages = request.messages.map { msg ->
-            val maskedContent = if (msg.role == "user" || msg.role == "tool") {
-                msg.content?.let { maskText(it, session) }
-            } else msg.content
+            val maskedContent = msg.content?.let { maskText(it, session) }
             val maskedToolCalls = msg.tool_calls?.map { tc ->
                 tc.copy(function = tc.function.copy(arguments = maskText(tc.function.arguments, session)))
             }
