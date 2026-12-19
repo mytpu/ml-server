@@ -49,9 +49,12 @@
 
 ## Сборка на сервере
 ```bash
-docker build -f Dockerfile.native -t mytpu/ml-server:native .
+sha="$(sha256sum certs/russian_trusted_root_ca.pem | awk '{print $1}')"
+docker build -f Dockerfile.native --build-arg RUSSIAN_CA_SHA256="$sha" -t mytpu/ml-server:native .
 ```
-Сборка идёт 3–8 минут. Если упала с `Killed` / `exit 137`, памяти не хватило: закройте остальные контейнеры или добавьте swap.
+Отпечаток обязателен: без `RUSSIAN_CA_SHA256` сборка останавливается, чтобы в бинарник не попал подменённый
+корневой сертификат. Сборка идёт 3–8 минут. Если упала с `Killed` / `exit 137`, памяти не хватило: закройте
+остальные контейнеры или добавьте swap.
 
 ## Проверка после сборки
 ```bash
@@ -73,7 +76,8 @@ python3 tools/sse_load.py --url http://127.0.0.1:8090 --streams 20 & docker stat
 ## Сертификат НУЦ Минцифры: закрепить отпечаток
 Перед первой сборкой сверьте отпечаток `certs/russian_trusted_root_ca.pem` с опубликованным на gosuslugi.ru / gu-st.ru
 (`sha256sum certs/russian_trusted_root_ca.pem`) и передайте его при сборке:
-`docker build -f Dockerfile.native --build-arg RUSSIAN_CA_SHA256=<отпечаток> …` — подменённый файл тогда сорвёт сборку.
+`docker build -f Dockerfile.native --build-arg RUSSIAN_CA_SHA256=<отпечаток> …`. Без отпечатка сборка не начнётся,
+несовпавший файл тоже сорвёт сборку.
 
 ## Если код изменился: обновить метаданные
 Native Image не видит рефлексию (kotlinx.serialization, logback) без подсказок. Их собирает агент трассировки
